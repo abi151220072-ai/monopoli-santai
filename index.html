@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Monopoli Santai - Multiplayer WebSocket</title>
+  <title>Monopoli Klasik - Limit Hutang 500k & Harga Puluhan Ribu</title>
   <style>
     :root {
-      --bg: #f1f5f9;
+      --bg: #eef2f6;
       --board-bg: #dcfce7;
       --card-bg: #ffffff;
       --text: #0f172a;
@@ -24,13 +24,13 @@
       margin: 0;
       background: var(--bg);
       color: var(--text);
-      padding: 18px 14px 32px;
+      padding: 16px 14px 36px;
       line-height: 1.45;
     }
 
     h1 {
       text-align: center;
-      margin: 0 0 20px;
+      margin: 0 0 16px;
       font-size: 1.5rem;
       color: var(--text);
       letter-spacing: -0.01em;
@@ -120,10 +120,12 @@
     .btn-secondary { background: #475569; color: white; }
 
     /* Game Layout */
-    #game-screen { display: none; max-width: 1260px; margin: 0 auto; }
+    #game-screen { display: none; max-width: 1280px; margin: 0 auto; }
+
+    /* Top Modal / Money Strip */
     .top-bar {
-      max-width: 1260px;
-      margin: 0 auto 14px;
+      max-width: 1280px;
+      margin: 0 auto 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -143,9 +145,62 @@
       border-radius: 999px;
       border: 1px solid #bfdbfe;
     }
+    .top-players-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .top-player-chip {
+      background: white;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .top-player-chip.active {
+      border-color: var(--accent);
+      background: #eff6ff;
+    }
+    .top-player-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.84rem;
+    }
+    .dot-name {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .color-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .top-player-money {
+      font-size: 1rem;
+      font-weight: 800;
+    }
+    .top-player-sub {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
     .game-container {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 370px;
+      grid-template-columns: minmax(0, 1fr) 380px;
       gap: 20px;
       align-items: start;
     }
@@ -197,9 +252,19 @@
     }
     .tile-header {
       width: calc(100% + 8px);
-      height: 10px;
+      height: 11px;
       margin: -5px -4px 1px -4px;
       flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.56rem;
+      color: white;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+    @media (max-width: 600px) {
+      .tile-header { height: 9px; font-size: 0.45rem; }
     }
     .tile-name {
       font-weight: 700;
@@ -207,16 +272,16 @@
       word-break: break-word;
     }
     .tile-price {
-      font-size: 0.64rem;
+      font-size: 0.62rem;
       color: #334155;
       font-weight: 600;
       line-height: 1.1;
     }
     @media (max-width: 600px) {
-      .tile-price { font-size: 0.52rem; }
+      .tile-price { font-size: 0.49rem; }
     }
     .tile-owner {
-      font-size: 0.6rem;
+      font-size: 0.58rem;
       font-weight: 700;
       border-radius: 5px;
       color: white;
@@ -361,6 +426,30 @@
       color: var(--muted);
       margin-bottom: 10px;
     }
+    .build-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .build-box label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #78350f;
+    }
+    .build-box select {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid #fcd34d;
+      border-radius: 8px;
+      background: white;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
     .players-scroll {
       display: flex;
       flex-direction: column;
@@ -487,7 +576,7 @@
 </head>
 <body>
 
-  <h1>🎲 Monopoli Santai</h1>
+  <h1>🎲 Monopoli Klasik</h1>
 
   <!-- PENGATURAN AWAL -->
   <div id="setup-screen">
@@ -522,14 +611,14 @@
     <div id="player-inputs" class="form-group"></div>
 
     <div class="form-group">
-      <label>Uang Awal Setiap Pemain (Rp):</label>
-      <input type="number" id="start-money" value="15000" min="1000" step="1000">
+      <label>Modal / Uang Awal Setiap Pemain (Rp):</label>
+      <input type="number" id="start-money" value="250000" min="10000" step="10000">
     </div>
 
     <div class="form-group">
       <label>Bunga Hutang Bank per Lewat START (%):</label>
       <input type="number" id="interest-rate" value="0" min="0" max="50" step="1">
-      <small>Isi 0 jika ingin hutang tanpa bunga selamanya.</small>
+      <small>Batas maksimal hutang per pemain: Rp 500.000. Isi 0 jika ingin hutang tanpa bunga.</small>
     </div>
 
     <button class="btn-primary" onclick="startGame()">Mulai Permainan</button>
@@ -540,8 +629,11 @@
     <div class="top-bar">
       <div>Mode: <strong id="active-mode-label">Lokal</strong></div>
       <div id="room-badge-wrap" style="display:none;">Room: <span class="room-pill" id="active-room-code">-</span></div>
-      <div style="color: var(--muted); font-size: 0.78rem;">Animasi langkah aktif (160ms/petak)</div>
+      <div style="color: var(--muted); font-size: 0.78rem;">Limit Hutang: Rp 500.000 • Rumah &amp; Hotel</div>
     </div>
+
+    <!-- MODAL / RINGKASAN UANG PEMAIN DI BAGIAN ATAS -->
+    <div id="top-players-bar" class="top-players-bar"></div>
 
     <div class="game-container">
       <!-- PAPAN -->
@@ -567,18 +659,23 @@
             <button id="btn-roll" class="btn-primary full" onclick="rollDice()">🎲 Lempar Dadu</button>
             <button id="btn-buy" class="btn-success" onclick="buyProperty()" disabled>🏠 Beli Properti</button>
             <button id="btn-auction" class="btn-purple" onclick="requestAuction()" disabled>🔨 Lelang Properti</button>
-            <button id="btn-upgrade" class="btn-warning full" onclick="upgradeProperty()" disabled>⬆️ Bangun (+50%)</button>
             <button id="btn-end" class="btn-secondary full" onclick="endTurn()" disabled>⏭️ Akhiri Giliran</button>
+          </div>
+
+          <div class="build-box">
+            <label for="build-choice">🏗️ Bangun Rumah / Hotel (di Petak Milikmu):</label>
+            <select id="build-choice" onchange="updateBuildButtonLabel()"></select>
+            <button id="btn-upgrade" class="btn-warning full" onclick="upgradeProperty()" disabled>⬆️ Bangun</button>
           </div>
         </div>
 
         <div class="panel">
-          <h3>🏦 Bank Bebas Hutang</h3>
+          <h3>🏦 Bank (Maks. Hutang Rp 500.000)</h3>
           <div class="panel-desc">
-            Sesuaikan nominal hutang sesukamu kapan saja selama giliranmu.
+            Pinjam atau cicil hutang kapan saja selama giliranmu (batas hutang Rp 500.000).
           </div>
           <div class="bank-box">
-            <input type="number" id="bank-amount" value="5000" min="100" step="500" placeholder="Nominal Rp">
+            <input type="number" id="bank-amount" value="50000" min="1000" max="500000" step="5000" placeholder="Nominal Rp">
           </div>
           <div class="action-buttons">
             <button id="btn-borrow" class="btn-warning" onclick="borrowMoney()">💸 Pinjam Bank</button>
@@ -587,7 +684,7 @@
         </div>
 
         <div class="panel">
-          <h3>👥 Daftar Pemain</h3>
+          <h3>👥 Detail Pemain</h3>
           <div id="players-list" class="players-scroll"></div>
           <button class="btn-danger" style="width:100%; margin-top:12px; font-size:0.82rem; padding:8px;" onclick="resetGame()">🔄 Ulang / Menu Utama</button>
         </div>
@@ -619,7 +716,7 @@
           </div>
         </div>
         <div class="bid-input-row">
-          <input type="number" id="auction-bid-input" step="100" min="100">
+          <input type="number" id="auction-bid-input" step="1000" min="1000">
         </div>
         <div class="modal-actions">
           <button class="btn-success" onclick="submitBid()">💰 Tawar</button>
@@ -634,50 +731,55 @@
   const DEFAULT_NAMES = ['Pemain 1', 'Bot 1', 'Pemain 2', 'Bot 2'];
   const JAIL_INDEX = 5;
   const STEP_DELAY_MS = 160;
+  const MAX_LEVEL = 4; // 1-3 = Rumah, 4 = Hotel
+  const MAX_DEBT = 500000;
+  const START_BONUS = 30000;
+  const BID_STEP = 1000;
 
   // Ganti dengan URL WebSocket server kamu setelah di-deploy, contoh: wss://monopoli-ws.onrender.com
   const WS_SERVER_URL = "wss://GANTI-DENGAN-URL-SERVER-KAMU.onrender.com";
 
+  // Harga petak & sewa dalam puluhan ribu
   const TILES = [
     { name: 'START', type: 'start', color: '#475569', price: 0, rent: 0, row: 1, col: 1 },
-    { name: 'Bandung', type: 'prop', color: '#ec4899', price: 1200, rent: 250, row: 1, col: 2 },
+    { name: 'Bandung', type: 'prop', color: '#ec4899', price: 20000, rent: 5000, row: 1, col: 2 },
     { name: 'Dana Umum', type: 'community', color: '#0ea5e9', price: 0, rent: 0, row: 1, col: 3 },
-    { name: 'Yogyakarta', type: 'prop', color: '#ec4899', price: 1500, rent: 300, row: 1, col: 4 },
-    { name: 'Pajak Kota', type: 'tax', color: '#64748b', price: 0, rent: 800, row: 1, col: 5 },
+    { name: 'Yogyakarta', type: 'prop', color: '#ec4899', price: 25000, rent: 6000, row: 1, col: 4 },
+    { name: 'Pajak Kota', type: 'tax', color: '#64748b', price: 0, rent: 15000, row: 1, col: 5 },
     { name: 'Penjara', type: 'jail', color: '#334155', price: 0, rent: 0, row: 1, col: 6 },
 
-    { name: 'Semarang', type: 'prop', color: '#f97316', price: 1800, rent: 400, row: 2, col: 6 },
-    { name: 'Surabaya', type: 'prop', color: '#f97316', price: 2200, rent: 500, row: 3, col: 6 },
+    { name: 'Semarang', type: 'prop', color: '#f97316', price: 30000, rent: 8000, row: 2, col: 6 },
+    { name: 'Surabaya', type: 'prop', color: '#f97316', price: 35000, rent: 10000, row: 3, col: 6 },
     { name: 'Kesempatan', type: 'chance', color: '#6366f1', price: 0, rent: 0, row: 4, col: 6 },
-    { name: 'Medan', type: 'prop', color: '#eab308', price: 2500, rent: 600, row: 5, col: 6 },
+    { name: 'Medan', type: 'prop', color: '#eab308', price: 45000, rent: 12000, row: 5, col: 6 },
     { name: 'Parkir Bebas', type: 'free', color: '#16a34a', price: 0, rent: 0, row: 6, col: 6 },
 
-    { name: 'Makassar', type: 'prop', color: '#eab308', price: 2800, rent: 650, row: 6, col: 5 },
-    { name: 'Lombok', type: 'prop', color: '#22c55e', price: 3200, rent: 750, row: 6, col: 4 },
-    { name: 'Pajak Mewah', type: 'tax', color: '#64748b', price: 0, rent: 1200, row: 6, col: 3 },
-    { name: 'Bali', type: 'prop', color: '#22c55e', price: 3800, rent: 900, row: 6, col: 2 },
+    { name: 'Makassar', type: 'prop', color: '#eab308', price: 50000, rent: 14000, row: 6, col: 5 },
+    { name: 'Lombok', type: 'prop', color: '#22c55e', price: 55000, rent: 16000, row: 6, col: 4 },
+    { name: 'Pajak Mewah', type: 'tax', color: '#64748b', price: 0, rent: 25000, row: 6, col: 3 },
+    { name: 'Bali', type: 'prop', color: '#22c55e', price: 65000, rent: 18000, row: 6, col: 2 },
     { name: 'Istirahat', type: 'free', color: '#334155', price: 0, rent: 0, row: 6, col: 1 },
 
-    { name: 'Jakarta', type: 'prop', color: '#8b5cf6', price: 4500, rent: 1100, row: 5, col: 1 },
+    { name: 'Jakarta', type: 'prop', color: '#8b5cf6', price: 75000, rent: 22000, row: 5, col: 1 },
     { name: 'Dana Umum', type: 'community', color: '#0ea5e9', price: 0, rent: 0, row: 4, col: 1 },
-    { name: 'IKN Nusantara', type: 'prop', color: '#8b5cf6', price: 5000, rent: 1300, row: 3, col: 1 },
-    { name: 'Singapura', type: 'prop', color: '#2563eb', price: 6000, rent: 1600, row: 2, col: 1 }
+    { name: 'IKN Nusantara', type: 'prop', color: '#8b5cf6', price: 85000, rent: 25000, row: 3, col: 1 },
+    { name: 'Singapura', type: 'prop', color: '#2563eb', price: 95000, rent: 30000, row: 2, col: 1 }
   ];
 
   const COMMUNITY_CARDS = [
-    { text: 'Dana Umum: Warisan keluarga cair! Terima Rp 2.500.', amount: 2500 },
-    { text: 'Dana Umum: Pengembalian pajak daerah! Terima Rp 1.500.', amount: 1500 },
-    { text: 'Dana Umum: Biaya kesehatan & iuran warga. Bayar Rp 1.000.', amount: -1000 },
-    { text: 'Dana Umum: Maju langsung ke petak START dan terima Rp 2.000!', gotoStart: true },
+    { text: 'Dana Umum: Warisan keluarga cair! Terima Rp 40.000.', amount: 40000 },
+    { text: 'Dana Umum: Pengembalian pajak daerah! Terima Rp 25.000.', amount: 25000 },
+    { text: 'Dana Umum: Biaya kesehatan & iuran warga. Bayar Rp 20.000.', amount: -20000 },
+    { text: 'Dana Umum: Maju langsung ke petak START dan terima Rp 30.000!', gotoStart: true },
     { text: 'Dana Umum: Terkena razia ketertiban! Masuk ke Penjara.', goJail: true }
   ];
 
   const CHANCE_CARDS = [
-    { text: 'Kesempatan: Investasi properti untung besar! Terima Rp 3.000.', amount: 3000 },
-    { text: 'Kesempatan: Denda tilang mendadak! Bayar Rp 1.200.', amount: -1200 },
-    { text: 'Kesempatan: Meluncur ke petak START dan ambil bonus Rp 2.000!', gotoStart: true },
+    { text: 'Kesempatan: Investasi properti untung besar! Terima Rp 50.000.', amount: 50000 },
+    { text: 'Kesempatan: Denda tilang mendadak! Bayar Rp 20.000.', amount: -20000 },
+    { text: 'Kesempatan: Meluncur ke petak START dan ambil bonus Rp 30.000!', gotoStart: true },
     { text: 'Kesempatan: Dipanggil ke kantor polisi! Masuk ke Penjara.', goJail: true },
-    { text: 'Kesempatan: Dapat hadiah undian sponsor! Terima Rp 2.000.', amount: 2000 }
+    { text: 'Kesempatan: Dapat hadiah undian sponsor! Terima Rp 35.000.', amount: 35000 }
   ];
 
   let players = [];
@@ -712,6 +814,30 @@
 
   function formatRp(num) {
     return 'Rp ' + num.toLocaleString('id-ID');
+  }
+
+  function getBuildingLabel(level) {
+    if (level <= 0) return 'Tanah';
+    if (level >= 1 && level <= 3) return `${level} Rumah (🏠x${level})`;
+    return 'Hotel (🏨)';
+  }
+
+  function getBuildingShort(level) {
+    if (level <= 0) return '';
+    if (level >= 1 && level <= 3) return ` 🏠x${level}`;
+    return ' 🏨';
+  }
+
+  function getRentForTile(tile, level) {
+    if (level <= 0) return tile.rent;
+    if (level <= 3) return Math.round(tile.rent * (1 + level * 0.6));
+    return Math.round(tile.rent * 3.5);
+  }
+
+  // Biaya bangunan puluhan ribu
+  function getBuildCost(tile, targetLevel) {
+    const baseUnit = Math.round(tile.price * 0.5);
+    return targetLevel === 4 ? Math.round(baseUnit * 1.4) : baseUnit;
   }
 
   function toggleRoomUI() {
@@ -784,10 +910,7 @@
       ...extra
     };
 
-    if (roomChannel) {
-      roomChannel.postMessage(payload);
-    }
-
+    if (roomChannel) roomChannel.postMessage(payload);
     if (wsSocket && wsSocket.readyState === WebSocket.OPEN) {
       wsSocket.send(JSON.stringify(payload));
     }
@@ -863,7 +986,7 @@
       : '';
 
     const count = parseInt(document.getElementById('player-count').value);
-    const startMoney = parseInt(document.getElementById('start-money').value) || 15000;
+    const startMoney = parseInt(document.getElementById('start-money').value) || 250000;
     interestRate = parseFloat(document.getElementById('interest-rate').value) || 0;
 
     players = [];
@@ -901,7 +1024,7 @@
     document.getElementById('card-banner').textContent = 'Menunggu kartu Dana Umum / Kesempatan...';
 
     buildBoard();
-    addLog(`🎉 Permainan dimulai! Uang awal: ${formatRp(startMoney)}. Bunga bank: ${interestRate}%.`);
+    addLog(`🎉 Permainan dimulai! Modal awal: ${formatRp(startMoney)}. Limit hutang: ${formatRp(MAX_DEBT)}.`);
     updateUI();
     pushRoomState();
     checkBotTurn();
@@ -936,7 +1059,7 @@
       div.style.gridRow = t.row;
       div.style.gridColumn = t.col;
       div.innerHTML = `
-        <div class="tile-header" style="background:${t.color};"></div>
+        <div class="tile-header" id="header-${idx}" style="background:${t.color};"></div>
         <div class="tile-name">${t.name}</div>
         <div class="tile-price">${t.price > 0 ? formatRp(t.price) : (t.type === 'tax' ? 'Bayar ' + formatRp(t.rent) : '')}</div>
         <div id="owner-${idx}"></div>
@@ -962,24 +1085,93 @@
     addLog(`🔒 <b>${p.name}</b> masuk <b>Penjara</b> (${reason}). Keluar jika dapat <b>dadu kembar</b> atau setelah <b>1 putaran penuh</b>.`);
   }
 
+  function populateBuildOptions(active, tile, owner) {
+    const select = document.getElementById('build-choice');
+    select.innerHTML = '';
+
+    if (!owner || owner.playerId !== active.id || tile.type !== 'prop') {
+      select.innerHTML = `<option value="">Berhenti di petak properti milikmu</option>`;
+      select.disabled = true;
+      return;
+    }
+
+    if (owner.level >= MAX_LEVEL) {
+      select.innerHTML = `<option value="">Sudah Hotel Penuh (🏨 Maksimal)</option>`;
+      select.disabled = true;
+      return;
+    }
+
+    select.disabled = false;
+    if (owner.level < 3) {
+      const nextHouseLevel = owner.level + 1;
+      const houseCost = getBuildCost(tile, nextHouseLevel);
+      select.innerHTML += `<option value="house">🏠 Bangun 1 Rumah (Total ${nextHouseLevel} Rumah) — ${formatRp(houseCost)}</option>`;
+    }
+    if (owner.level === 3) {
+      const hotelCost = getBuildCost(tile, 4);
+      select.innerHTML += `<option value="hotel">🏨 Upgrade ke Hotel — ${formatRp(hotelCost)}</option>`;
+    }
+  }
+
+  function updateBuildButtonLabel() {
+    const select = document.getElementById('build-choice');
+    const btn = document.getElementById('btn-upgrade');
+    if (!select || !btn) return;
+    if (select.value === 'hotel') {
+      btn.textContent = '🏨 Bangun Hotel';
+    } else if (select.value === 'house') {
+      btn.textContent = '🏠 Bangun Rumah';
+    } else {
+      btn.textContent = '⬆️ Bangun';
+    }
+  }
+
   function updateUI() {
     const active = players[currentPlayerIdx];
     document.getElementById('turn-indicator').innerHTML = `Giliran: <span style="color:${active.color}">${active.name} ${active.type === 'bot' ? '(Bot)' : ''}</span>`;
 
+    const topBar = document.getElementById('top-players-bar');
+    topBar.innerHTML = players.map((p, idx) => {
+      const propCount = Object.values(owners).filter(o => o.playerId === p.id).length;
+      return `
+        <div class="top-player-chip ${idx === currentPlayerIdx ? 'active' : ''}">
+          <div class="top-player-head">
+            <span class="dot-name">
+              <span class="color-dot" style="background:${p.color};"></span>
+              ${p.name} ${p.type === 'bot' ? '🤖' : ''}
+            </span>
+            <span>${p.inJail ? '🔒' : '📍 ' + TILES[p.pos].name}</span>
+          </div>
+          <div class="top-player-money" style="color:${p.money < 0 ? 'var(--danger)' : 'var(--success)'}">
+            ${formatRp(p.money)}
+          </div>
+          <div class="top-player-sub">
+            <span>Properti: ${propCount}</span>
+            <span>Hutang: ${formatRp(p.debt)} / 500rb</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+
     TILES.forEach((t, idx) => {
       const tileEl = document.getElementById(`tile-${idx}`);
+      const headerEl = document.getElementById(`header-${idx}`);
       if (tileEl) {
         tileEl.classList.toggle('stepping', idx === highlightedTileIdx);
       }
-      document.getElementById(`tokens-${idx}`).innerHTML = '';
       const ownerEl = document.getElementById(`owner-${idx}`);
       if (owners[idx]) {
         const p = players[owners[idx].playerId];
-        const lvl = owners[idx].level > 0 ? ` ★${owners[idx].level}` : '';
-        ownerEl.innerHTML = `<div class="tile-owner" style="background:${p.color}">${p.name.slice(0,5)}${lvl}</div>`;
+        const lvl = owners[idx].level;
+        if (headerEl) {
+          headerEl.textContent = lvl === 4 ? '🏨 HOTEL' : (lvl > 0 ? `🏠 x${lvl}` : '');
+        }
+        ownerEl.innerHTML = `<div class="tile-owner" style="background:${p.color}">${p.name.slice(0,5)}${getBuildingShort(lvl)}</div>`;
       } else {
+        if (headerEl) headerEl.textContent = '';
         ownerEl.innerHTML = '';
       }
+      document.getElementById(`tokens-${idx}`).innerHTML = '';
     });
 
     players.forEach(p => {
@@ -1002,12 +1194,12 @@
           </div>
         </div>
         <div class="player-row">
-          <span>Uang:</span>
+          <span>Modal / Uang:</span>
           <strong style="color:${p.money < 0 ? 'var(--danger)' : 'var(--success)'}">${formatRp(p.money)}</strong>
         </div>
         <div class="player-row">
           <span>Hutang Bank:</span>
-          <strong style="color:${p.debt > 0 ? 'var(--warning)' : '#64748b'}">${formatRp(p.debt)}</strong>
+          <strong style="color:${p.debt > 0 ? 'var(--warning)' : '#64748b'}">${formatRp(p.debt)} / ${formatRp(MAX_DEBT)}</strong>
         </div>
       </div>
     `).join('');
@@ -1016,17 +1208,19 @@
     const isHuman = active.type === 'human';
     document.getElementById('btn-roll').disabled = !isHuman || hasRolled || locked;
     document.getElementById('btn-end').disabled = !isHuman || !hasRolled || mustDecideProperty || locked;
-    document.getElementById('btn-borrow').disabled = !isHuman || locked;
+    document.getElementById('btn-borrow').disabled = !isHuman || locked || active.debt >= MAX_DEBT;
     document.getElementById('btn-repay').disabled = !isHuman || active.debt <= 0 || locked;
 
     const tile = TILES[active.pos];
     const owner = owners[active.pos];
     const canBuyOrAuction = isHuman && hasRolled && !active.inJail && tile.type === 'prop' && !owner && mustDecideProperty && !locked;
-    const canUpgrade = isHuman && hasRolled && !active.inJail && tile.type === 'prop' && owner && owner.playerId === active.id && owner.level < 3 && !locked;
+    const canBuild = isHuman && hasRolled && !active.inJail && tile.type === 'prop' && owner && owner.playerId === active.id && owner.level < MAX_LEVEL && !locked;
 
     document.getElementById('btn-buy').disabled = !canBuyOrAuction;
     document.getElementById('btn-auction').disabled = !canBuyOrAuction;
-    document.getElementById('btn-upgrade').disabled = !canUpgrade;
+    populateBuildOptions(active, tile, owner);
+    document.getElementById('btn-upgrade').disabled = !canBuild;
+    updateBuildButtonLabel();
   }
 
   async function rollDice() {
@@ -1070,13 +1264,14 @@
       highlightedTileIdx = nextPos;
 
       if (passedStart) {
-        const bonus = 2000;
-        p.money += bonus;
-        addLog(`💵 <b>${p.name}</b> lewat START & mendapat ${formatRp(bonus)}.`);
+        p.money += START_BONUS;
+        addLog(`💵 <b>${p.name}</b> lewat START & mendapat ${formatRp(START_BONUS)}.`);
         if (interestRate > 0 && p.debt > 0) {
           const interest = Math.round(p.debt * (interestRate / 100));
-          p.debt += interest;
-          addLog(`🏦 Bunga hutang ${interestRate}% untuk <b>${p.name}</b>: +${formatRp(interest)} ke hutang.`);
+          const allowedInterest = Math.max(0, MAX_DEBT - p.debt);
+          const appliedInterest = Math.min(interest, allowedInterest);
+          p.debt += appliedInterest;
+          addLog(`🏦 Bunga hutang ${interestRate}% untuk <b>${p.name}</b>: +${formatRp(appliedInterest)} ke hutang (maks. ${formatRp(MAX_DEBT)}).`);
         }
       }
 
@@ -1105,17 +1300,17 @@
         document.getElementById('tile-info').innerHTML += ` — Kosong! Harga: ${formatRp(tile.price)}. <b>Wajib Beli atau Lelang!</b>`;
       } else if (owner.playerId === p.id) {
         mustDecideProperty = false;
-        document.getElementById('tile-info').innerHTML += ` — Milikmu sendiri (Level ${owner.level}).`;
+        document.getElementById('tile-info').innerHTML += ` — Milikmu (${getBuildingLabel(owner.level)}). Bisa bangun rumah/hotel di bawah.`;
       } else {
         mustDecideProperty = false;
         const landlord = players[owner.playerId];
-        const rent = Math.round(tile.rent * (1 + owner.level * 0.5));
+        const rent = getRentForTile(tile, owner.level);
         p.money -= rent;
         landlord.money += rent;
-        addLog(`💸 <b>${p.name}</b> membayar sewa ${formatRp(rent)} kepada <b>${landlord.name}</b>.`);
+        addLog(`💸 <b>${p.name}</b> membayar sewa ${formatRp(rent)} (${getBuildingLabel(owner.level)}) kepada <b>${landlord.name}</b>.`);
         document.getElementById('tile-info').innerHTML += ` — Bayar sewa ${formatRp(rent)} ke ${landlord.name}.`;
         if (p.money < 0) {
-          addLog(`⚠️ Uang <b>${p.name}</b> minus! Silakan pinjam ke Bank agar saldo kembali aman.`);
+          addLog(`⚠️ Uang <b>${p.name}</b> minus! Silakan pinjam ke Bank (maks. hutang ${formatRp(MAX_DEBT)}).`);
         }
       }
     } else if (tile.type === 'tax') {
@@ -1137,8 +1332,8 @@
       if (typeof card.amount === 'number') p.money += card.amount;
       if (card.gotoStart) {
         p.pos = 0;
-        p.money += 2000;
-        addLog(`🚀 <b>${p.name}</b> tiba di START dan mendapat bonus ${formatRp(2000)}.`);
+        p.money += START_BONUS;
+        addLog(`🚀 <b>${p.name}</b> tiba di START dan mendapat bonus ${formatRp(START_BONUS)}.`);
       }
       if (card.goJail) sendToJail(p, 'efek kartu');
     } else {
@@ -1151,13 +1346,40 @@
     const tile = TILES[p.pos];
     if (p.inJail || tile.type !== 'prop' || owners[p.pos]) return;
     if (p.money < tile.price) {
-      alert('Uangmu belum cukup! Silakan Pinjam ke Bank dulu, atau pilih Lelang Properti.');
+      alert('Uangmu belum cukup! Silakan Pinjam ke Bank dulu (maks. hutang Rp 500.000), atau pilih Lelang Properti.');
       return;
     }
     p.money -= tile.price;
     owners[p.pos] = { playerId: p.id, level: 0 };
     mustDecideProperty = false;
-    addLog(`🏠 <b>${p.name}</b> membeli <b>${tile.name}</b> seharga ${formatRp(tile.price)}.`);
+    addLog(`🏠 <b>${p.name}</b> membeli tanah <b>${tile.name}</b> seharga ${formatRp(tile.price)}.`);
+    updateUI();
+    pushRoomState();
+  }
+
+  function upgradeProperty() {
+    const p = players[currentPlayerIdx];
+    const tile = TILES[p.pos];
+    const owner = owners[p.pos];
+    if (p.inJail || !owner || owner.playerId !== p.id || owner.level >= MAX_LEVEL) return;
+
+    const choice = document.getElementById('build-choice').value;
+    if (choice === 'hotel' && owner.level !== 3) {
+      alert('Butuh 3 Rumah terlebih dahulu sebelum membangun Hotel!');
+      return;
+    }
+
+    const nextLevel = owner.level + 1;
+    const cost = getBuildCost(tile, nextLevel);
+    if (p.money < cost) {
+      alert(`Uangmu kurang untuk membangun (butuh ${formatRp(cost)}). Silakan Pinjam ke Bank dulu!`);
+      return;
+    }
+
+    p.money -= cost;
+    owner.level = nextLevel;
+    const label = nextLevel === 4 ? 'Hotel (🏨)' : `Rumah ke-${nextLevel} (🏠)`;
+    addLog(`🏗️ <b>${p.name}</b> membangun <b>${label}</b> di <b>${tile.name}</b> (${formatRp(cost)}). Sewa baru: ${formatRp(getRentForTile(tile, nextLevel))}.`);
     updateUI();
     pushRoomState();
   }
@@ -1231,7 +1453,7 @@
       auction.highestBidder !== null ? `Penawar tertinggi: ${players[auction.highestBidder].name}` : `Harga buka lelang (50%): ${formatRp(auction.highestBid)}`;
     document.getElementById('auction-turn-name').textContent = `${bidder.name} (${formatRp(bidder.money)})`;
 
-    const minBid = auction.highestBidder === null ? auction.highestBid : auction.highestBid + 100;
+    const minBid = auction.highestBidder === null ? auction.highestBid : auction.highestBid + BID_STEP;
     document.getElementById('auction-bid-input').value = minBid;
     document.getElementById('auction-bid-input').min = minBid;
 
@@ -1261,7 +1483,7 @@
     const bidderId = auction.activeBidders[auction.turnPointer % auction.activeBidders.length];
     const bidder = players[bidderId];
     const bidVal = parseInt(document.getElementById('auction-bid-input').value);
-    const minBid = auction.highestBidder === null ? auction.highestBid : auction.highestBid + 100;
+    const minBid = auction.highestBidder === null ? auction.highestBid : auction.highestBid + BID_STEP;
 
     if (!bidVal || bidVal < minBid) {
       alert(`Tawaran minimal ${formatRp(minBid)}!`);
@@ -1309,33 +1531,29 @@
 
   /* ================================================= */
 
-  function upgradeProperty() {
-    const p = players[currentPlayerIdx];
-    const tile = TILES[p.pos];
-    const owner = owners[p.pos];
-    if (p.inJail || !owner || owner.playerId !== p.id || owner.level >= 3) return;
-    const cost = Math.round(tile.price * 0.5);
-    if (p.money < cost) {
-      alert(`Uangmu kurang untuk membangun (butuh ${formatRp(cost)}). Silakan Pinjam ke Bank dulu!`);
-      return;
-    }
-    p.money -= cost;
-    owner.level++;
-    addLog(`⬆️ <b>${p.name}</b> meningkatkan <b>${tile.name}</b> ke Level ${owner.level} (${formatRp(cost)}).`);
-    updateUI();
-    pushRoomState();
-  }
-
   function borrowMoney() {
     const p = players[currentPlayerIdx];
-    const amount = parseInt(document.getElementById('bank-amount').value);
-    if (!amount || amount <= 0) {
+    const requested = parseInt(document.getElementById('bank-amount').value);
+    if (!requested || requested <= 0) {
       alert('Masukkan nominal pinjaman yang valid!');
       return;
     }
-    p.money += amount;
-    p.debt += amount;
-    addLog(`🏦 <b>${p.name}</b> meminjam ${formatRp(amount)} dari Bank. Total hutang: ${formatRp(p.debt)}.`);
+
+    const remainingLimit = MAX_DEBT - p.debt;
+    if (remainingLimit <= 0) {
+      alert(`Total hutang sudah mencapai batas maksimal ${formatRp(MAX_DEBT)}!`);
+      return;
+    }
+
+    const actualBorrow = Math.min(requested, remainingLimit);
+    p.money += actualBorrow;
+    p.debt += actualBorrow;
+
+    if (actualBorrow < requested) {
+      addLog(`🏦 <b>${p.name}</b> meminjam ${formatRp(actualBorrow)} (dibatasi limit ${formatRp(MAX_DEBT)}). Total hutang: ${formatRp(p.debt)}.`);
+    } else {
+      addLog(`🏦 <b>${p.name}</b> meminjam ${formatRp(actualBorrow)} dari Bank. Total hutang: ${formatRp(p.debt)} / ${formatRp(MAX_DEBT)}.`);
+    }
     updateUI();
     pushRoomState();
   }
@@ -1390,12 +1608,15 @@
       await rollDice();
 
       setTimeout(() => {
-        if (p.money < 0) {
-          const need = Math.ceil(Math.abs(p.money) / 1000) * 1000 + 2000;
-          p.money += need;
-          p.debt += need;
-          addLog(`🏦 <b>${p.name} (Bot)</b> berhutang ${formatRp(need)} ke Bank.`);
-          updateUI();
+        if (p.money < 0 && p.debt < MAX_DEBT) {
+          const desired = Math.ceil(Math.abs(p.money) / 10000) * 10000 + 20000;
+          const need = Math.min(desired, MAX_DEBT - p.debt);
+          if (need > 0) {
+            p.money += need;
+            p.debt += need;
+            addLog(`🏦 <b>${p.name} (Bot)</b> berhutang ${formatRp(need)} ke Bank (total hutang ${formatRp(p.debt)}).`);
+            updateUI();
+          }
         }
 
         const tile = TILES[p.pos];
@@ -1413,8 +1634,19 @@
           }
         }
 
-        if (p.debt > 0 && p.money > 6000) {
-          const repay = Math.min(2000, p.debt);
+        if (!p.inJail && tile.type === 'prop' && owners[p.pos] && owners[p.pos].playerId === p.id && owners[p.pos].level < MAX_LEVEL) {
+          const nextLvl = owners[p.pos].level + 1;
+          const cost = getBuildCost(tile, nextLvl);
+          if (p.money > cost + 60000) {
+            p.money -= cost;
+            owners[p.pos].level = nextLvl;
+            addLog(`🏗️ <b>${p.name} (Bot)</b> membangun ${getBuildingLabel(nextLvl)} di <b>${tile.name}</b>.`);
+            updateUI();
+          }
+        }
+
+        if (p.debt > 0 && p.money > 100000) {
+          const repay = Math.min(25000, p.debt);
           p.money -= repay;
           p.debt -= repay;
           addLog(`✅ <b>${p.name} (Bot)</b> mencicil hutang ${formatRp(repay)}.`);
